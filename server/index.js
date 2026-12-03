@@ -8,9 +8,13 @@ const { Server } = require('socket.io');
 
 const app = express();
 const server = http.createServer(app);
-const clientOrigin = process.env.CLIENT_ORIGIN || 'http://localhost:5173';
-const io = new Server(server, { cors: { origin: clientOrigin } });
-app.use(cors({ origin: clientOrigin }));
+const clientOrigins = [...new Set([
+  ...(process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',').map(origin => origin.trim()).filter(Boolean),
+  process.env.VERCEL_ORIGIN || 'https://chatbot-ai-bice-kappa.vercel.app',
+])];
+const corsOptions = { origin: clientOrigins };
+const io = new Server(server, { cors: corsOptions });
+app.use(cors(corsOptions));
 app.use(express.json({ limit: '32kb' }));
 
 const supabaseUrl = process.env.SUPABASE_URL;
