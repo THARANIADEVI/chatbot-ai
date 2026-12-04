@@ -28,8 +28,12 @@ create table if not exists public.messages (
   role text not null check (role in ('user', 'assistant')),
   content text not null check (char_length(content) between 1 and 12000),
   rating smallint check (rating in (-1, 1) or rating is null),
+  response_ms integer check (response_ms is null or response_ms between 0 and 600000),
   created_at timestamptz not null default now()
 );
+
+alter table public.messages add column if not exists response_ms integer
+  check (response_ms is null or response_ms between 0 and 600000);
 
 create table if not exists public.attachments (
   id uuid primary key default gen_random_uuid(),
