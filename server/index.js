@@ -67,11 +67,6 @@ const auth = async (req, res, next) => {
   }
 };
 
-const optionalAuth = async (req, res, next) => {
-  try { await readUser(req); } catch { /* Chat can still run without account persistence. */ }
-  next();
-};
-
 function publicUser(user) {
   return { id: user.id, name: user.user_metadata?.name || user.email?.split('@')[0] || 'User', email: user.email, role: 'user' };
 }
@@ -80,7 +75,7 @@ function issueSession(res, data, status = 200) {
   if (!data.session) {
     return res.status(status).json({ confirmationRequired: true, user: data.user ? publicUser(data.user) : null });
   }
-  return res.status(status).json({ token: data.session.access_token, user: publicUser(data.user) });
+  return res.status(status).json({ token: data.session.access_token, refreshToken: data.session.refresh_token, user: publicUser(data.user) });
 }
 
 app.get('/api/health', (_req, res) => res.json({
@@ -97,7 +92,10 @@ app.post('/api/auth/signup', rateLimit(10), async (req, res) => {
   }
   const { data, error } = await authClient.auth.signUp({
     email: email.trim().toLowerCase(), password,
-    options: { data: { name: name.trim().slice(0, 60) } },
+    options: {
+      data: { name: name.trim().slice(0, 60) },
+      emailRedirectTo: process.env.AUTH_REDIRECT_URL || process.env.VERCEL_ORIGIN || 'https://chatbot-ai-bice-kappa.vercel.app',
+    },
   });
   if (error) return res.status(400).json({ error: error.message });
   return issueSession(res, data, 201);
@@ -109,6 +107,20 @@ app.post('/api/auth/login', rateLimit(10), async (req, res) => {
   const { data, error } = await authClient.auth.signInWithPassword({ email: String(email || '').trim().toLowerCase(), password: password || '' });
   if (error) return res.status(401).json({ error: 'Email or password is incorrect' });
   return issueSession(res, data);
+});
+
+app.post('/api/auth/refresh', rateLimit(30), async (req, res) => {
+  if (!supabaseReady) return res.status(503).json({ error: 'Supabase is not configured.' });
+  const refreshToken = String(req.body.refreshToken || '');
+  if (!refreshToken) return res.status(401).json({ error: 'Session expired. Please sign in again.' });
+  const { data, error } = await authClient.auth.refreshSession({ refresh_token: refreshToken });
+  if (error || !data.session) return res.status(401).json({ error: 'Session expired. Please sign in again.' });
+  return issueSession(res, data);
+});
+
+app.get('/api/auth/me', auth, async (req, res) => {
+  const { data: profile } = await req.db.from('profiles').select('role').eq('id', req.user.id).maybeSingle();
+  res.json({ user: { ...publicUser(req.user), role: profile?.role || 'user' } });
 });
 
 function conversationSelect(db) {
@@ -173,7 +185,7 @@ app.patch('/api/preferences', auth, async (req, res) => {
   res.json({ botName: data.bot_name, theme: data.theme });
 });
 
-app.post('/api/chat', rateLimit(30), optionalAuth, async (req, res) => {
+app.post('/api/chat', rateLimit(30), auth, async (req, res) => {
   try {
     const message = String(req.body.message || '').trim();
     if (!message || message.length > 4000) return res.status(400).json({ error: 'Message must be between 1 and 4000 characters' });

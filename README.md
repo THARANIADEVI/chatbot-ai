@@ -6,11 +6,11 @@ A responsive AI chat web application based on the requirements in `AI Chat Bot.p
 
 1. Install Node.js 18 or newer.
 2. Run `npm install`.
-3. Run [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL Editor. Copy `.env.example` to `.env` and set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `GROQ_API_KEY`. `SUPABASE_SECRET_KEY` is optional and only used for admin analytics.
+3. Run [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL Editor. Copy `.env.example` to `.env` and set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `GROQ_API_KEY`. `SUPABASE_SECRET_KEY` is optional and only used for admin analytics. Add the Vercel URL to Supabase Auth → URL Configuration → Redirect URLs so email confirmation can return to the app.
 4. Run `npm run server` in one terminal and `npm run dev` in another.
 5. Open the Vite URL shown in the terminal (usually `http://localhost:5173`).
 
-The frontend can be explored without server credentials. Without `VITE_API_URL`, conversations and preferences stay in this browser and chat uses a local demo responder. Supabase Auth handles accounts, and the backend forwards each user's access token to Postgres so the included RLS policies enforce ownership. The server calls Groq through its OpenAI-compatible API; keep `GROQ_API_KEY` and (if used) `SUPABASE_SECRET_KEY` on the server, never in a `VITE_` variable or frontend code. Set `CLIENT_ORIGIN` to your local frontend origin; the deployed Vercel origin is also allowed by default and can be overridden with `VERCEL_ORIGIN`. The default model is `openai/gpt-oss-20b`, with responses capped at 768 completion tokens to limit output length and usage. Adjust `GROQ_MODEL` or `GROQ_MAX_COMPLETION_TOKENS` in `.env` if needed.
+The app opens on a sign-in/create-account screen and requires `VITE_API_URL` plus Supabase Auth to enter chat. Supabase Auth handles accounts, and the backend forwards each user's access token to Postgres so the included RLS policies enforce ownership. The server calls Groq through its OpenAI-compatible API; keep `GROQ_API_KEY` and (if used) `SUPABASE_SECRET_KEY` on the server, never in a `VITE_` variable or frontend code. Set `CLIENT_ORIGIN` to your local frontend origin; the deployed Vercel origin is also allowed by default and can be overridden with `VERCEL_ORIGIN`. The default model is `openai/gpt-oss-20b`, with responses capped at 768 completion tokens to limit output length and usage. Adjust `GROQ_MODEL` or `GROQ_MAX_COMPLETION_TOKENS` in `.env` if needed.
 
 ## Included
 
