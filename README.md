@@ -6,7 +6,7 @@ A responsive AI chat web application based on the requirements in `AI Chat Bot.p
 
 1. Install Node.js 18 or newer.
 2. Run `npm install`.
-3. Run [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL Editor. Copy `.env.example` to `.env` and set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `GROQ_API_KEY`. `SUPABASE_SECRET_KEY` is optional and only used for admin analytics. Add the Vercel URL to Supabase Auth → URL Configuration → Redirect URLs so email confirmation can return to the app.
+3. Run the latest [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL Editor. Re-run it when updating an existing project; it now provisions the private attachment table, storage bucket, and owner-only RLS policies. Copy `.env.example` to `.env` and set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `GROQ_API_KEY`. `SUPABASE_SECRET_KEY` is optional and only used for admin analytics. Add the Vercel URL to Supabase Auth → URL Configuration → Redirect URLs so email confirmation can return to the app.
 4. Run `npm run server` in one terminal and `npm run dev` in another.
 5. Open the Vite URL shown in the terminal (usually `http://localhost:5173`).
 
