@@ -31,10 +31,24 @@ create table if not exists public.messages (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.attachments (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  conversation_id uuid not null references public.conversations(id) on delete cascade,
+  message_id uuid not null references public.messages(id) on delete cascade,
+  storage_path text not null unique,
+  filename text not null check (char_length(filename) between 1 and 180),
+  mime_type text not null,
+  size_bytes bigint not null check (size_bytes between 1 and 10485760),
+  created_at timestamptz not null default now()
+);
+
 create index if not exists conversations_user_updated_idx
   on public.conversations (user_id, updated_at desc);
 create index if not exists messages_conversation_created_idx
   on public.messages (conversation_id, created_at);
+create index if not exists attachments_message_idx
+  on public.attachments (message_id);
 
 create or replace function public.set_updated_at()
 returns trigger
@@ -75,6 +89,7 @@ create trigger on_auth_user_created after insert on auth.users
 alter table public.profiles enable row level security;
 alter table public.conversations enable row level security;
 alter table public.messages enable row level security;
+alter table public.attachments enable row level security;
 
 drop policy if exists "Users read their own profile" on public.profiles;
 create policy "Users read their own profile" on public.profiles
@@ -126,11 +141,54 @@ create policy "Users delete messages in their conversations" on public.messages
       where c.id = conversation_id and c.user_id = (select auth.uid()))
   );
 
+drop policy if exists "Users read their attachments" on public.attachments;
+create policy "Users read their attachments" on public.attachments
+  for select to authenticated using ((select auth.uid()) = user_id);
+drop policy if exists "Users create attachments in their conversations" on public.attachments;
+create policy "Users create attachments in their conversations" on public.attachments
+  for insert to authenticated with check (
+    attachments.user_id = (select auth.uid()) and exists (
+      select 1 from public.conversations c
+      where c.id = attachments.conversation_id and c.user_id = (select auth.uid())
+    ) and exists (
+      select 1 from public.messages m
+      where m.id = attachments.message_id and m.conversation_id = attachments.conversation_id and m.role = 'user'
+    )
+  );
+drop policy if exists "Users delete their attachments" on public.attachments;
+create policy "Users delete their attachments" on public.attachments
+  for delete to authenticated using ((select auth.uid()) = user_id);
+
 grant usage on schema public to authenticated;
 grant select on public.profiles to authenticated;
 grant update (display_name, bot_name, theme) on public.profiles to authenticated;
 grant select, insert, update, delete on public.conversations to authenticated;
 grant select, insert, delete on public.messages to authenticated;
 grant update (rating) on public.messages to authenticated;
+grant select, insert, delete on public.attachments to authenticated;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('chat-attachments', 'chat-attachments', false, 10485760,
+  array['application/pdf', 'text/plain', 'text/markdown', 'text/csv', 'application/json'])
+on conflict (id) do update set
+  public = false,
+  file_size_limit = 10485760,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "Users upload their chat attachments" on storage.objects;
+create policy "Users upload their chat attachments" on storage.objects
+  for insert to authenticated with check (
+    bucket_id = 'chat-attachments' and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
+drop policy if exists "Users read their chat attachments" on storage.objects;
+create policy "Users read their chat attachments" on storage.objects
+  for select to authenticated using (
+    bucket_id = 'chat-attachments' and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
+drop policy if exists "Users delete their chat attachments" on storage.objects;
+create policy "Users delete their chat attachments" on storage.objects
+  for delete to authenticated using (
+    bucket_id = 'chat-attachments' and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
 
 -- Deliberately grant no table access to anon. RLS stays enabled for all exposed tables.

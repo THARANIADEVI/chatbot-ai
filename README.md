@@ -18,6 +18,8 @@ The app opens on a sign-in/create-account screen and requires `VITE_API_URL` plu
 - Sign up and login through Supabase Auth sessions.
 - Supabase Auth, Postgres conversation persistence, and personal preferences with row-level security. SQL schema and policies are in `supabase/schema.sql`.
 - Groq chat completions, input validation, request rate limits, and Socket.io events.
+- Private conversation attachments for PDF, TXT, Markdown, CSV, and JSON files (up to four files, 10 MB each). PDFs and text files are extracted for assistant context; files are stored in a private Supabase Storage bucket with per-user RLS and short-lived download links.
+- Formatted assistant Markdown with readable headings, lists, code, and tables; quick-start cards focus the composer without sending a canned prompt.
 - Light/dark theme, custom assistant name, and an insights view; role-protected admin analytics API.
 
 To enable admin analytics, update that user's `profiles.role` to `admin` in the Supabase SQL Editor and set `SUPABASE_SECRET_KEY` on the server. Keep `.env` private. If Supabase email confirmation is enabled, users must confirm their email before logging in. The app currently uses React + Vite rather than Next.js and plain CSS rather than Tailwind; the PDF allows React.js or its frameworks, and specifies Tailwind as a preferred UI stack.
